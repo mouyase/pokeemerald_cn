@@ -12,6 +12,9 @@
 #include "menu.h"
 #include "dynamic_placeholder_text_util.h"
 #include "fonts.h"
+#if CHINESE
+#include "../cn/text_chinese.h"
+#endif
 
 static u16 RenderText(struct TextPrinter *);
 static u32 RenderFont(struct TextPrinter *);
@@ -935,6 +938,9 @@ static u16 RenderText(struct TextPrinter *textPrinter)
 {
     struct TextPrinterSubStruct *subStruct = (struct TextPrinterSubStruct *)(&textPrinter->subStructFields);
     u16 currChar;
+#if CHINESE
+    u16 chineseGlyph;
+#endif
     s32 width;
     s32 widthHelper;
 
@@ -1120,6 +1126,17 @@ static u16 RenderText(struct TextPrinter *textPrinter)
             return RENDER_FINISH;
         }
 
+#if CHINESE
+        if (TryDecodeChineseGlyph(currChar, *textPrinter->printerTemplate.currentChar, textPrinter->japanese, &chineseGlyph))
+        {
+            if (chineseGlyph > CHINESE_PUNCTUATION_END)
+                textPrinter->printerTemplate.currentChar++;
+            DecompressGlyph_Chinese(chineseGlyph, subStruct->fontId);
+        }
+        else
+        {
+#endif
+
         switch (subStruct->fontId)
         {
         case FONT_SMALL:
@@ -1143,6 +1160,9 @@ static u16 RenderText(struct TextPrinter *textPrinter)
         case FONT_BRAILLE:
             break;
         }
+#if CHINESE
+        }
+#endif
 
         CopyGlyphToWindow(textPrinter);
 
@@ -1335,6 +1355,9 @@ s32 GetStringWidth(u8 fontId, const u8 *str, s16 letterSpacing)
     const u8 *bufferPointer;
     int glyphWidth;
     s32 width;
+#if CHINESE
+    u16 chineseGlyph;
+#endif
 
     isJapanese = 0;
     minGlyphWidth = 0;
@@ -1474,6 +1497,15 @@ s32 GetStringWidth(u8 fontId, const u8 *str, s16 letterSpacing)
         case CHAR_PROMPT_CLEAR:
             break;
         default:
+#if CHINESE
+            if (TryDecodeChineseGlyph(*str, str[1], isJapanese, &chineseGlyph))
+            {
+                glyphWidth = GetGlyphWidth_Chinese(fontId);
+                if (chineseGlyph > CHINESE_PUNCTUATION_END)
+                    ++str;
+            }
+            else
+#endif
             glyphWidth = func(*str, isJapanese);
             if (minGlyphWidth > 0)
             {
