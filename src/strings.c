@@ -21,9 +21,16 @@ const u8 gText_ExpandedPlaceholder_May[] = _("MAY");
 const u8 gText_EggNickname[] = _("EGG");
 const u8 gText_Pokemon[] = _("POKéMON");
 const u8 gText_ProfBirchMatchCallName[] = _("PROF. BIRCH");
+#if CHINESE
+// 最小中文 PoC：先替换主菜单三项，用于验证码表、宽度和渲染路径。
+const u8 gText_MainMenuNewGame[] = _("新游戏");
+const u8 gText_MainMenuContinue[] = _("继续");
+const u8 gText_MainMenuOption[] = _("设置");
+#else
 const u8 gText_MainMenuNewGame[] = _("NEW GAME");
 const u8 gText_MainMenuContinue[] = _("CONTINUE");
 const u8 gText_MainMenuOption[] = _("OPTION");
+#endif
 const u8 gText_MainMenuMysteryGift[] = _("MYSTERY GIFT");
 const u8 gText_MainMenuMysteryGift2[] = _("MYSTERY GIFT");
 const u8 gText_MainMenuMysteryEvents[] = _("MYSTERY EVENTS");
