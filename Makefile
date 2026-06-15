@@ -10,6 +10,17 @@ KEEP_TEMPS  ?= 0
 FILE_NAME := pokeemerald
 BUILD_DIR := build
 DIST_DIR := dist
+LANGUAGE ?= ENGLISH
+CHARMAP ?= charmap.txt
+
+# 中文构建使用独立输出名、缓存目录和码表，避免影响默认英文 ROM。
+ifeq ($(LANGUAGE),CHINESE)
+  FILE_NAME := pokeemerald_cn
+  BUILD_NAME := emerald_cn
+  CHARMAP := cn/charmap.txt
+else
+  BUILD_NAME := emerald
+endif
 
 # Builds the ROM using a modern compiler
 MODERN      ?= 0
@@ -69,7 +80,7 @@ else
 endif
 
 ROM_NAME := $(DIST_DIR)/$(FILE_NAME).gba
-OBJ_DIR_NAME := $(BUILD_DIR)/emerald
+OBJ_DIR_NAME := $(BUILD_DIR)/$(BUILD_NAME)
 MODERN_ROM_NAME := $(DIST_DIR)/$(FILE_NAME)_modern.gba
 MODERN_OBJ_DIR_NAME := $(BUILD_DIR)/modern
 ASSETS_DIR_NAME := $(BUILD_DIR)/assets
@@ -106,7 +117,7 @@ MID_BUILDDIR = $(OBJ_DIR)/$(MID_SUBDIR)
 SHELL := bash -o pipefail
 
 # Set flags for tools
-ASFLAGS := -mcpu=arm7tdmi --defsym MODERN=$(MODERN)
+ASFLAGS := -mcpu=arm7tdmi --defsym MODERN=$(MODERN) --defsym $(LANGUAGE)=1
 
 INCLUDE_DIRS := include
 INCLUDE_CPP_ARGS := $(INCLUDE_DIRS:%=-iquote %)
@@ -114,6 +125,9 @@ INCLUDE_SCANINC_ARGS := $(INCLUDE_DIRS:%=-I %)
 
 O_LEVEL ?= 2
 CPPFLAGS := $(INCLUDE_CPP_ARGS) -Wno-trigraphs -DMODERN=$(MODERN)
+ifneq ($(LANGUAGE),ENGLISH)
+  CPPFLAGS += -D$(LANGUAGE)
+endif
 ifeq ($(MODERN),0)
   CPPFLAGS += -I tools/agbcc/include -I tools/agbcc -nostdinc -undef -std=gnu89
   CC1 := tools/agbcc/bin/agbcc$(EXE)
@@ -196,8 +210,12 @@ endif
 
 # Collect sources
 C_SRCS_IN := $(wildcard $(C_SUBDIR)/*.c $(C_SUBDIR)/*/*.c $(C_SUBDIR)/*/*/*.c)
+ifeq ($(LANGUAGE),CHINESE)
+  # 中文专用源码放在 cn/，只在中文构建中参与编译，减少同步上游 src/ 时的冲突面。
+  C_SRCS_IN += $(wildcard cn/*.c cn/*/*.c cn/*/*/*.c)
+endif
 C_SRCS := $(foreach src,$(C_SRCS_IN),$(if $(findstring .inc.c,$(src)),,$(src)))
-C_OBJS := $(patsubst $(C_SUBDIR)/%.c,$(C_BUILDDIR)/%.o,$(C_SRCS))
+C_OBJS := $(addprefix $(OBJ_DIR)/,$(C_SRCS:.c=.o))
 
 C_ASM_SRCS := $(wildcard $(C_SUBDIR)/*.s $(C_SUBDIR)/*/*.s $(C_SUBDIR)/*/*/*.s)
 C_ASM_OBJS := $(patsubst $(C_SUBDIR)/%.s,$(C_BUILDDIR)/%.o,$(C_ASM_SRCS))
@@ -302,18 +320,18 @@ endif
 # As a side effect, they're evaluated immediately instead of when the rule is invoked.
 # It doesn't look like $(shell) can be deferred so there might not be a better way (Icedude_907: there is soon).
 
-$(C_BUILDDIR)/%.o: $(C_SUBDIR)/%.c
+$(OBJ_DIR)/%.o: %.c
 ifneq ($(KEEP_TEMPS),1)
 	@echo "$(CC1) <flags> -o $@ $<"
-	@$(CPP) $(CPPFLAGS) $< | $(PREPROC) -i -g $(ASSETS_DIR_NAME) $< charmap.txt | $(CC1) $(CFLAGS) -o - - | cat - <(echo -e ".text\n\t.align\t2, 0") | $(AS) $(ASFLAGS) -o $@ -
+	@$(CPP) $(CPPFLAGS) $< | $(PREPROC) -i -g $(ASSETS_DIR_NAME) $< $(CHARMAP) | $(CC1) $(CFLAGS) -o - - | cat - <(echo -e ".text\n\t.align\t2, 0") | $(AS) $(ASFLAGS) -o $@ -
 else
-	@$(CPP) $(CPPFLAGS) $< -o $(C_BUILDDIR)/$*.i
-	@$(PREPROC) -g $(ASSETS_DIR_NAME) $(C_BUILDDIR)/$*.i charmap.txt | $(CC1) $(CFLAGS) -o $(C_BUILDDIR)/$*.s
-	@echo -e ".text\n\t.align\t2, 0\n" >> $(C_BUILDDIR)/$*.s
-	$(AS) $(ASFLAGS) -o $@ $(C_BUILDDIR)/$*.s
+	@$(CPP) $(CPPFLAGS) $< -o $(OBJ_DIR)/$*.i
+	@$(PREPROC) -g $(ASSETS_DIR_NAME) $(OBJ_DIR)/$*.i $(CHARMAP) | $(CC1) $(CFLAGS) -o $(OBJ_DIR)/$*.s
+	@echo -e ".text\n\t.align\t2, 0\n" >> $(OBJ_DIR)/$*.s
+	$(AS) $(ASFLAGS) -o $@ $(OBJ_DIR)/$*.s
 endif
 
-$(C_BUILDDIR)/%.d: $(C_SUBDIR)/%.c
+$(OBJ_DIR)/%.d: %.c
 	$(SCANINC) -M $@ -g $(ASSETS_DIR_NAME) $(INCLUDE_SCANINC_ARGS) -I tools/agbcc/include $<
 
 ifneq ($(NODEP),1)
@@ -331,7 +349,7 @@ ifneq ($(NODEP),1)
 endif
 
 $(C_BUILDDIR)/%.o: $(C_SUBDIR)/%.s
-	$(PREPROC) $< charmap.txt | $(CPP) $(INCLUDE_SCANINC_ARGS) - | $(PREPROC) -ie $< charmap.txt | $(AS) $(ASFLAGS) -o $@
+	$(PREPROC) $< $(CHARMAP) | $(CPP) $(INCLUDE_SCANINC_ARGS) - | $(PREPROC) -ie $< $(CHARMAP) | $(AS) $(ASFLAGS) -o $@
 
 $(C_BUILDDIR)/%.d: $(C_SUBDIR)/%.s
 	$(SCANINC) -M $@ -g $(ASSETS_DIR_NAME) $(INCLUDE_SCANINC_ARGS) -I "" $<
@@ -341,7 +359,7 @@ ifneq ($(NODEP),1)
 endif
 
 $(DATA_ASM_BUILDDIR)/%.o: $(DATA_ASM_SUBDIR)/%.s
-	$(PREPROC) $< charmap.txt | $(CPP) $(INCLUDE_SCANINC_ARGS) - | $(PREPROC) -ie $< charmap.txt | $(AS) $(ASFLAGS) -o $@
+	$(PREPROC) $< $(CHARMAP) | $(CPP) $(INCLUDE_SCANINC_ARGS) - | $(PREPROC) -ie $< $(CHARMAP) | $(AS) $(ASFLAGS) -o $@
 
 $(DATA_ASM_BUILDDIR)/%.d: $(DATA_ASM_SUBDIR)/%.s
 	$(SCANINC) -M $@ -g $(ASSETS_DIR_NAME) $(INCLUDE_SCANINC_ARGS) -I "" $<

@@ -34,7 +34,10 @@
 #define LOG_HANDLER (LOG_HANDLER_MGBA_PRINT)
 #endif
 
+// 中文构建不能同时启用 ENGLISH，否则文本/单位等条件分支会混用。
+#ifndef CHINESE
 #define ENGLISH
+#endif
 
 #ifdef ENGLISH
 #define UNITS_IMPERIAL

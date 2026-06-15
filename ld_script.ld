@@ -1319,6 +1319,8 @@ SECTIONS {
     {
         src/*.o(.text);
         src/*.o(.rodata);
+        cn/*.o(.text);
+        cn/*.o(.rodata);
         data/*.o(.rodata);
     } > ROM = 0
 

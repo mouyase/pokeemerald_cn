@@ -24,10 +24,17 @@
 #define LANGUAGE_GERMAN   5
 #define LANGUAGE_KOREAN   6 // 6 goes unused but the theory is it was meant to be Korean
 #define LANGUAGE_SPANISH  7
-#define NUM_LANGUAGES     7
+// 中文项目约定使用 99，避免和官方语言编号冲突。
+#define LANGUAGE_CHINESE  99
+#define NUM_LANGUAGES     8
 
 #define GAME_VERSION (VERSION_EMERALD)
+// 中文 ROM 写入中文语言编号；默认英文构建保持原版行为。
+#if CHINESE
+#define GAME_LANGUAGE (LANGUAGE_CHINESE)
+#else
 #define GAME_LANGUAGE (LANGUAGE_ENGLISH)
+#endif
 
 // party sizes
 #define PARTY_SIZE 6
