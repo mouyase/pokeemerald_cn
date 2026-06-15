@@ -183,6 +183,14 @@ ALIGNED(4) const u8 gFontNormalLatinGlyphWidths[] = {
 ALIGNED(4) const u16 gFontSmallJapaneseGlyphs[] = INCGFX_U16("graphics/fonts/japanese_small.png", ".hwjpnfont");
 ALIGNED(4) const u16 gFontNormalJapaneseGlyphs[] = INCGFX_U16("graphics/fonts/japanese_normal.png", ".hwjpnfont");
 
+#if CHINESE
+// 中文 PoC 直接接入参考项目的二进制字库，避免改动上游字体图片管线。
+ALIGNED(4) const u8 gFontChinesePunctuationNormalGlyphs[] = INCBIN_U8("cn/graphics/fonts/chinese_punctuation_11x11.bin");
+ALIGNED(4) const u8 gFontChineseNormalGlyphs[] = INCBIN_U8("cn/graphics/fonts/chinese_11x11.bin");
+ALIGNED(4) const u8 gFontChinesePunctuationSmallGlyphs[] = INCBIN_U8("cn/graphics/fonts/chinese_punctuation_9x9.bin");
+ALIGNED(4) const u8 gFontChineseSmallGlyphs[] = INCBIN_U8("cn/graphics/fonts/chinese_9x9.bin");
+#endif
+
 ALIGNED(4) const u16 gFontFRLGMaleJapaneseGlyphs[] = INCGFX_U16("graphics/fonts/japanese_frlg_male.png", ".fwjpnfont");
 ALIGNED(4) const u8 gFontFRLGMaleJapaneseGlyphWidths[] = {
     0, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,

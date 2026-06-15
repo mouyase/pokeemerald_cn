@@ -16,4 +16,12 @@ extern const u8 gFontNarrowLatinGlyphWidths[];
 extern const u16 gFontSmallNarrowLatinGlyphs[];
 extern const u8 gFontSmallNarrowLatinGlyphWidths[];
 
+#if CHINESE
+// 中文字库来自 cn/，和上游 PNG 字体管线分离，方便后续同步 upstream。
+extern const u8 gFontChinesePunctuationNormalGlyphs[];
+extern const u8 gFontChineseNormalGlyphs[];
+extern const u8 gFontChinesePunctuationSmallGlyphs[];
+extern const u8 gFontChineseSmallGlyphs[];
+#endif
+
 #endif // GUARD_FONTS_H
