@@ -1,0 +1,14 @@
+build/
+tools/agbcc/
+
+*.elf
+*.gba
+*.map
+*.o
+*.i
+*.a
+
+.git/
+.DS_Store
+.idea/
+.vscode/
